@@ -1,0 +1,19 @@
+version: 1
+style: hexagonal
+layers:
+  domain: ["internal/core/domain/**"]
+  application: ["internal/core/usecase/**"]
+  adapters_in: ["internal/transport/**"]
+  adapters_out: ["internal/storage/**"]
+  bootstrap: ["cmd/**"]
+  platform: ["internal/platform/**"]     # custom layer
+allow:
+  adapters_out: [application]            # ADR-0007: storage may call use cases
+  platform: [domain]
+extra_rules:
+  - id: transport-not-storage
+    from: ["internal/transport/**"]
+    must_not_depend_on: ["internal/storage/**"]
+forbidden_imports:
+  domain: ["net/http"]
+  application: []

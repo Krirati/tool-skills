@@ -1,0 +1,23 @@
+# Eval configuration for arch-verify
+skill: arch-verify
+fixtures: files/
+timeout_seconds: 300
+
+# Deterministic grader: exercises the scripts against fixtures, no model needed, no Go toolchain needed.
+deterministic:
+  - name: scripts-behave-on-fixtures
+    command: python3 evals/graders/check_generated.py
+    expect_exit_code: 0
+
+# Model-graded expectations live in evals.json ("expectations"); grade each against the transcript + outputs.
+model_graded:
+  source: evals.json
+
+# Opt-in, needs real toolchains (Go 1.26+, network for `go get`). Not run by default.
+integration:
+  enabled: false
+  steps:
+    - python3 scripts/verify.py evals/files/sample-workspace --install-deps --repo orders-service
+  expect:
+    orders-service: pass       # clean hexagonal Go repo
+    billing-service: fail      # application imports adapters; domain imports gorm.io

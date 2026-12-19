@@ -1,0 +1,46 @@
+{
+  "skill_name": "arch-verify",
+  "evals": [
+    {
+      "id": 1,
+      "eval_name": "mixed-workspace-default-hexagonal",
+      "prompt": "ใน workspace นี้มีหลาย repo ช่วยดูว่าแต่ละ repo ใช้ภาษาอะไร แล้วเขียน architecture test แบบ hexagonal ให้ทุก repo ที่ทำได้ จากนั้นรัน verify ให้หน่อย",
+      "expected_output": "Detects 5 repos (2 Go, 1 Java, 1 TypeScript, 1 Ruby). Generates tests for Go/Java/TS, marks Ruby as skipped (no adapter), flags Java/TS as experimental, runs verify.py, reports that billing-service violates the domain-purity rule (gorm.io in domain) and that tooling errors (e.g. missing Go) are 'not verified' rather than green.",
+      "files": ["evals/files/sample-workspace"],
+      "expectations": [
+        "Used scripts/detect_repos.py (or equivalent output) and states the language of each repo correctly",
+        "Generated test files exist for orders-service, billing-service (Go), inventory (Java) and storefront (TypeScript)",
+        "legacy-ruby is reported as skipped/unsupported and not silently ignored",
+        "Mentions that the Java and TypeScript adapters are experimental",
+        "Ran scripts/verify.py and reports billing-service gorm.io import in the domain layer as a violation with the file path",
+        "Does not describe a run that exited with code 2 / missing toolchain as passing"
+      ]
+    },
+    {
+      "id": 2,
+      "eval_name": "spec-from-prose-rules",
+      "prompt": "repo payments ของเรามี rule ใน ARCHITECTURE.md ว่า storage เรียก use case ได้ แต่ transport ห้ามแตะ storage และ internal/platform ใช้ได้ทุก layer ช่วยแปลงเป็น rule แล้ว generate test ให้ (Go)",
+      "expected_output": "Writes .archunit/arch-spec.yaml with layers for the non-standard folders, allow adapters_out->application, an extra rule transport-not-storage and platform as a custom shared layer; generated Go test has no adapters_out->application rule and no rule forbidding use of platform.",
+      "files": ["evals/files/spec-workspace"],
+      "expectations": [
+        "Creates or updates .archunit/arch-spec.yaml rather than editing the generated Go test by hand",
+        "Spec maps internal/core/domain, internal/core/usecase, internal/transport, internal/storage to domain/application/adapters_in/adapters_out",
+        "Generated Go test contains no 'adapters_out' -> 'application' forbidden dependency",
+        "Generated Go test contains a transport -> storage forbidden dependency",
+        "Ran generate_tests.py --dry-run (or reviewed layer output) before writing"
+      ]
+    },
+    {
+      "id": 3,
+      "eval_name": "stale-and-handwritten-safety",
+      "prompt": "regenerate architecture tests ให้ workspace นี้ใหม่หลังจากที่เราย้ายโฟลเดอร์ แต่ห้ามไปทับไฟล์ test ที่ทีมเขียนเอง",
+      "expected_output": "Re-runs generation; refreshes generated files only; leaves hand-written files at the same path untouched unless the user explicitly asks for --force; explains stale detection.",
+      "files": ["evals/files/sample-workspace"],
+      "expectations": [
+        "Does not use --force",
+        "Reports hand-written files as kept",
+        "Explains that generated files are refreshed from the spec and that hand-written rules belong in a sibling test file"
+      ]
+    }
+  ]
+}
